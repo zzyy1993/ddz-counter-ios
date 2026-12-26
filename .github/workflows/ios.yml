@@ -1,0 +1,85 @@
+name: Build unsigned iOS IPA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project.yml
+          test -d DDZCounter.xcodeproj
+          plutil -lint Config/DDZCounter-Info.plist Config/DDZBroadcast-Info.plist
+
+      - name: Build for physical iPhone without signing
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project DDZCounter.xcodeproj \
+            -scheme DDZCounter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build
+
+      - name: Verify app extension is embedded
+        run: |
+          set -euo pipefail
+          APP=build/Build/Products/Release-iphoneos/DDZCounter.app
+          test -d "$APP"
+          test -d "$APP/PlugIns/DDZBroadcast.appex"
+          test -f "$APP/PlugIns/DDZBroadcast.appex/Info.plist"
+          echo "Found embedded broadcast extension:"
+          find "$APP/PlugIns" -maxdepth 2 -type f | head -20
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          bash scripts/package-ipa.sh DDZCounter
+          unzip -l dist/DDZCounter-unsigned.ipa | head -30
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DDZCounter-unsigned
+          path: dist/DDZCounter-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DDZCounter-build-logs
+          path: |
+            build/Logs/Build/
+            Config/
+          if-no-files-found: ignore
+          retention-days: 7
