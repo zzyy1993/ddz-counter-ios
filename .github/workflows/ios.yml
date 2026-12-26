@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # 2026 年底 GitHub 的 arm64 macOS 队列长期没有可用机器；Intel runner 通常能很快启动。
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - name: Checkout
