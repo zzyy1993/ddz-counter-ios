@@ -21,6 +21,8 @@ jobs:
             cat "out/$name"
             echo
           done
+          curl -fsSL --retry 2 --connect-timeout 15 -o out/anis-64.zip "https://sideloadly.io/anis-64.zip"
+          ls -lh out/anis-64.zip
       - name: Upload manifests
         uses: actions/upload-artifact@v4
         with:
