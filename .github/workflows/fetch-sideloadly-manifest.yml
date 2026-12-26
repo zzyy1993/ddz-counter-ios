@@ -1,0 +1,30 @@
+name: Fetch Sideloadly manifests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch public Sideloadly update manifests
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for path in release/windows-amd64.json release/exe/windows-amd64.json release/daemon/windows-amd64.json; do
+            name="$(echo "$path" | tr '/' '_')"
+            curl -fsSL --retry 2 --connect-timeout 15 -o "out/$name" "https://sideloadly.io/$path"
+            echo "--- $path ---"
+            cat "out/$name"
+            echo
+          done
+      - name: Upload manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: sideloadly-manifests
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
