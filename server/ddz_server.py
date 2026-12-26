@@ -32,7 +32,9 @@ STATE = {
         "orientation": 1,
         "status": "idle",
         "lastSeen": 0.0,
-    }
+    },
+    "ocr": None,
+    "ocrUpdatedAt": 0.0,
 }
 
 DEMO_LEFT = {
@@ -137,6 +139,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/snapshot":
             self._send(200, snapshot())
             return
+        if path == "/api/ocr":
+            with LOCK:
+                ocr = STATE.get("ocr")
+                updated = STATE.get("ocrUpdatedAt") or 0.0
+            self._send(200, {"ok": True, "ocr": ocr, "updatedAt": updated})
+            return
         self._send(404, {"ok": False, "error": "not found"})
 
     def do_POST(self):
@@ -171,6 +179,9 @@ class Handler(BaseHTTPRequestHandler):
                     pass
             b["lastSeen"] = time.time()
             new_status = b["status"]
+            if isinstance(data.get("ocr"), dict):
+                STATE["ocr"] = data["ocr"]
+                STATE["ocrUpdatedAt"] = time.time()
         if old_status != new_status:
             print(f"[broadcast] {old_status} -> {new_status}", flush=True)
         self._send(200, {"ok": True, "serverVersion": VERSION})
