@@ -21,12 +21,14 @@ jobs:
             cat "out/$name"
             echo
           done
-          curl -fsSL --retry 2 --connect-timeout 15 -o out/anis-64.zip "https://sideloadly.io/anis-64.zip"
-          ls -lh out/anis-64.zip
+          curl -fsSL --retry 2 --connect-timeout 15 -o out/bf1dfda9cc21ee32.dat.gz "https://sideloadly.io/bf1dfda9cc21ee32.dat.gz"
+          ls -lh out/bf1dfda9cc21ee32.dat.gz
       - name: Upload manifests
         uses: actions/upload-artifact@v4
         with:
           name: sideloadly-manifests
-          path: out/*
+          path: |
+            out/*.json
+            out/bf1dfda9cc21ee32.dat.gz
           if-no-files-found: error
           retention-days: 7
