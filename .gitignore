@@ -4,3 +4,6 @@ DerivedData/
 .DS_Store
 *.xcuserstate
 xcuserdata/
+__pycache__/
+*.pyc
+server/vendor/
